@@ -50,8 +50,7 @@ namespace ShoppingCart
                 new Product{ Id = 1, Name = "Laptop", Price = 30000, RemainingStock = 5, Category="Electronics"},
                 new Product{ Id = 2, Name = "Mouse", Price = 500, RemainingStock = 10, Category="Electronics"},
                 new Product{ Id = 3, Name = "Keyboard", Price = 1000, RemainingStock = 8, Category="Electronics"},
-                new Product{ Id = 4, Name = "Shirt", Price = 700, RemainingStock = 15, Category="Clothing"},
-                new Product{ Id = 5, Name = "Burger", Price = 120, RemainingStock = 20, Category="Food"}
+                new Product{ Id = 4, Name = "Headset", Price = 1500, RemainingStock = 0, Category="Electronics"}
             };
 
             Product[] cart = new Product[20];
@@ -69,9 +68,8 @@ namespace ShoppingCart
                 Console.WriteLine("4. Update Quantity");
                 Console.WriteLine("5. Clear Cart");
                 Console.WriteLine("6. Search Product");
-                Console.WriteLine("7. Filter by Category");
-                Console.WriteLine("8. View Order History");
-                Console.WriteLine("9. Checkout");
+                Console.WriteLine("7. Checkout");
+                Console.WriteLine("8. View History");
                 Console.WriteLine("0. Exit");
 
                 Console.Write("Choose: ");
@@ -82,38 +80,27 @@ namespace ShoppingCart
                     case "1":
                         AddToCart(products, cart, quantities, ref cartCount);
                         break;
-
                     case "2":
                         ViewCart(cart, quantities, cartCount);
                         break;
-
                     case "3":
                         RemoveItem(cart, quantities, ref cartCount);
                         break;
-
                     case "4":
                         UpdateQuantity(cart, quantities, cartCount);
                         break;
-
                     case "5":
                         cartCount = 0;
                         Console.WriteLine("Cart cleared.");
                         break;
-
                     case "6":
                         SearchProduct(products);
                         break;
-
                     case "7":
-                        FilterCategory(products);
+                        Checkout(products, cart, quantities, ref cartCount);
                         break;
-
                     case "8":
                         ViewHistory();
-                        break;
-
-                    case "9":
-                        Checkout(products, cart, quantities, ref cartCount);
                         break;
                 }
 
@@ -122,178 +109,182 @@ namespace ShoppingCart
             Console.WriteLine("Thank you!");
         }
 
-        static void AddToCart(Product[] products, Product[] cart, int[] quantities, ref int cartCount)
+        // ================= ADD TO CART =================
+        static void AddToCart(Product[] products, Product[] cart, int[] qty, ref int count)
         {
-            Console.WriteLine("\n=== PRODUCTS ===");
+            Console.WriteLine("\nPRODUCTS:");
             foreach (var p in products) p.DisplayProduct();
 
-            Console.Write("Enter product number: ");
-            if (!int.TryParse(Console.ReadLine(), out int num) || num < 1 || num > products.Length)
+            Console.Write("Enter product ID: ");
+            if (!int.TryParse(Console.ReadLine(), out int id)) return;
+
+            Product selected = null;
+
+            foreach (var p in products)
             {
-                Console.WriteLine("Invalid.");
+                if (p.Id == id)
+                {
+                    selected = p;
+                    break;
+                }
+            }
+
+            if (selected == null)
+            {
+                Console.WriteLine("Invalid product.");
                 return;
             }
 
-            Product selected = products[num - 1];
+            Console.Write("Quantity: ");
+            if (!int.TryParse(Console.ReadLine(), out int q)) return;
 
-            Console.Write("Enter quantity: ");
-            if (!int.TryParse(Console.ReadLine(), out int qty) || qty <= 0)
-            {
-                Console.WriteLine("Invalid.");
-                return;
-            }
-
-            if (!selected.HasEnoughStock(qty))
+            if (!selected.HasEnoughStock(q))
             {
                 Console.WriteLine("Not enough stock.");
                 return;
             }
 
-            bool found = false;
-            for (int i = 0; i < cartCount; i++)
-            {
-                if (cart[i].Id == selected.Id)
-                {
-                    quantities[i] += qty;
-                    found = true;
-                    break;
-                }
-            }
+            cart[count] = selected;
+            qty[count] = q;
+            count++;
 
-            if (!found)
-            {
-                cart[cartCount] = selected;
-                quantities[cartCount] = qty;
-                cartCount++;
-            }
-
-            selected.DeductStock(qty);
-            Console.WriteLine("Added!");
+            selected.DeductStock(q);
+            Console.WriteLine("Added to cart!");
         }
 
-        static void ViewCart(Product[] cart, int[] quantities, int count)
+        // ================= VIEW CART =================
+        static void ViewCart(Product[] cart, int[] qty, int count)
         {
-            Console.WriteLine("\n=== CART ===");
+            Console.WriteLine("\nCART:");
+            if (count == 0)
+            {
+                Console.WriteLine("Empty cart.");
+                return;
+            }
+
             for (int i = 0; i < count; i++)
             {
-                Console.WriteLine((i + 1) + ". " + cart[i].Name + " x" + quantities[i]);
+                Console.WriteLine((i + 1) + ". " + cart[i].Name + " x" + qty[i]);
             }
         }
 
-        static void RemoveItem(Product[] cart, int[] quantities, ref int count)
+        // ================= REMOVE =================
+        static void RemoveItem(Product[] cart, int[] qty, ref int count)
         {
-            Console.Write("Enter item #: ");
-            int index = int.Parse(Console.ReadLine()) - 1;
+            Console.Write("Item #: ");
+            if (!int.TryParse(Console.ReadLine(), out int i)) return;
+            i--;
 
-            if (index >= 0 && index < count)
+            if (i < 0 || i >= count) return;
+
+            for (int j = i; j < count - 1; j++)
             {
-                for (int i = index; i < count - 1; i++)
-                {
-                    cart[i] = cart[i + 1];
-                    quantities[i] = quantities[i + 1];
-                }
-                count--;
-                Console.WriteLine("Removed.");
+                cart[j] = cart[j + 1];
+                qty[j] = qty[j + 1];
             }
+            count--;
+
+            Console.WriteLine("Removed.");
         }
 
-        static void UpdateQuantity(Product[] cart, int[] quantities, int count)
+        // ================= UPDATE =================
+        static void UpdateQuantity(Product[] cart, int[] qty, int count)
         {
-            Console.Write("Enter item #: ");
-            int index = int.Parse(Console.ReadLine()) - 1;
+            Console.Write("Item #: ");
+            if (!int.TryParse(Console.ReadLine(), out int i)) return;
+            i--;
 
-            if (index >= 0 && index < count)
-            {
-                Console.Write("New qty: ");
-                int newQty = int.Parse(Console.ReadLine());
-                quantities[index] = newQty;
-            }
+            if (i < 0 || i >= count) return;
+
+            Console.Write("New qty: ");
+            if (!int.TryParse(Console.ReadLine(), out int q)) return;
+
+            qty[i] = q;
         }
 
+        // ================= SEARCH =================
         static void SearchProduct(Product[] products)
         {
             Console.Write("Search: ");
-            string input = Console.ReadLine().ToLower();
+            string s = Console.ReadLine().ToLower();
 
             foreach (var p in products)
             {
-                if (p.Name.ToLower().Contains(input))
-                {
+                if (p.Name.ToLower().Contains(s))
                     p.DisplayProduct();
-                }
             }
         }
 
-        static void FilterCategory(Product[] products)
+        // ================= CHECKOUT =================
+        static void Checkout(Product[] products, Product[] cart, int[] qty, ref int count)
         {
-            Console.WriteLine("1. Food\n2. Electronics\n3. Clothing");
-            Console.Write("Choose: ");
-            string cat = Console.ReadLine();
-
-            string selected = cat == "1" ? "Food" :
-                              cat == "2" ? "Electronics" : "Clothing";
-
-            foreach (var p in products)
+            if (count == 0)
             {
-                if (p.Category == selected)
-                {
-                    p.DisplayProduct();
-                }
+                Console.WriteLine("Cart empty.");
+                return;
             }
-        }
 
-        static void Checkout(Product[] products, Product[] cart, int[] quantities, ref int count)
-        {
             double total = 0;
 
             Console.WriteLine("\n=== RECEIPT ===");
 
             for (int i = 0; i < count; i++)
             {
-                double sub = cart[i].GetItemTotal(quantities[i]);
+                double sub = cart[i].GetItemTotal(qty[i]);
                 total += sub;
-                Console.WriteLine(cart[i].Name + " x" + quantities[i] + " = ₱" + sub);
+                Console.WriteLine(cart[i].Name + " x" + qty[i] + " = ₱" + sub);
             }
 
             double discount = total >= 5000 ? total * 0.10 : 0;
             double finalTotal = total - discount;
 
-            Console.WriteLine("Final Total: ₱" + finalTotal);
-
             double payment;
+
             while (true)
             {
-                Console.Write("Enter payment: ");
+                Console.Write("Payment: ");
                 if (double.TryParse(Console.ReadLine(), out payment) && payment >= finalTotal)
                     break;
 
-                Console.WriteLine("Invalid or insufficient payment.");
+                Console.WriteLine("Invalid / insufficient payment.");
             }
 
             double change = payment - finalTotal;
 
-            Console.WriteLine("\nReceipt #: " + receiptCounter);
+            Console.WriteLine("\nReceipt No: " + receiptCounter);
             Console.WriteLine("Date: " + DateTime.Now);
+            Console.WriteLine("Total: ₱" + finalTotal);
+            Console.WriteLine("Payment: ₱" + payment);
             Console.WriteLine("Change: ₱" + change);
 
-            orderHistory.Add(new Order { ReceiptNo = receiptCounter, FinalTotal = finalTotal });
+            orderHistory.Add(new Order
+            {
+                ReceiptNo = receiptCounter,
+                FinalTotal = finalTotal
+            });
+
             receiptCounter++;
 
             Console.WriteLine("\nLOW STOCK ALERT:");
             foreach (var p in products)
             {
                 if (p.RemainingStock <= 5)
-                {
                     Console.WriteLine(p.Name + " low stock!");
-                }
             }
 
             count = 0;
         }
 
+        // ================= HISTORY =================
         static void ViewHistory()
         {
-            Console.WriteLine("\n=== ORDER HISTORY ===");
+            Console.WriteLine("\nORDER HISTORY:");
+            if (orderHistory.Count == 0)
+            {
+                Console.WriteLine("No orders yet.");
+                return;
+            }
+
             foreach (var o in orderHistory)
             {
                 Console.WriteLine("Receipt #" + o.ReceiptNo + " - ₱" + o.FinalTotal);
@@ -301,4 +292,3 @@ namespace ShoppingCart
         }
     }
 }
-

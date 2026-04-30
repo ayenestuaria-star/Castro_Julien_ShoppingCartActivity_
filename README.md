@@ -12,3 +12,6 @@ Assisted in creating payment validation logic (ensuring numeric input and suffic
 Provided examples for generating receipts with date and time
 Guided implementation of order history using arrays/lists
 Helped improve input validation (Y/N prompts and menu validation)
+
+
+

@@ -36,6 +36,7 @@ namespace ShoppingCart
     {
         public int ReceiptNo;
         public double FinalTotal;
+        public DateTime OrderDate;
     }
 
     internal class Program
@@ -107,6 +108,7 @@ namespace ShoppingCart
             } while (choice != "0");
 
             Console.WriteLine("Thank you!");
+            Console.ReadLine();
         }
 
         // ================= ADD TO CART =================
@@ -116,10 +118,13 @@ namespace ShoppingCart
             foreach (var p in products) p.DisplayProduct();
 
             Console.Write("Enter product ID: ");
-            if (!int.TryParse(Console.ReadLine(), out int id)) return;
+            if (!int.TryParse(Console.ReadLine(), out int id))
+            {
+                Console.WriteLine("Invalid input.");
+                return;
+            }
 
             Product selected = null;
-
             foreach (var p in products)
             {
                 if (p.Id == id)
@@ -131,12 +136,16 @@ namespace ShoppingCart
 
             if (selected == null)
             {
-                Console.WriteLine("Invalid product.");
+                Console.WriteLine("Product not found.");
                 return;
             }
 
             Console.Write("Quantity: ");
-            if (!int.TryParse(Console.ReadLine(), out int q)) return;
+            if (!int.TryParse(Console.ReadLine(), out int q) || q <= 0)
+            {
+                Console.WriteLine("Invalid quantity.");
+                return;
+            }
 
             if (!selected.HasEnoughStock(q))
             {
@@ -144,74 +153,135 @@ namespace ShoppingCart
                 return;
             }
 
+            if (count >= cart.Length)
+            {
+                Console.WriteLine("Cart is full.");
+                return;
+            }
+
+            // Check if product is already in cart
+            for (int i = 0; i < count; i++)
+            {
+                if (cart[i].Id == selected.Id)
+                {
+                    if (!selected.HasEnoughStock(qty[i] + q))
+                    {
+                        Console.WriteLine("Not enough stock for additional quantity.");
+                        return;
+                    }
+                    qty[i] += q;
+                    Console.WriteLine("Quantity updated in cart!");
+                    return;
+                }
+            }
+
             cart[count] = selected;
             qty[count] = q;
             count++;
-
-            selected.DeductStock(q);
-            Console.WriteLine("Added to cart!");
+            Console.WriteLine("Added to cart successfully!");
         }
 
         // ================= VIEW CART =================
         static void ViewCart(Product[] cart, int[] qty, int count)
         {
-            Console.WriteLine("\nCART:");
             if (count == 0)
             {
-                Console.WriteLine("Empty cart.");
+                Console.WriteLine("\nYour cart is empty.");
                 return;
             }
 
+            Console.WriteLine("\n=== YOUR CART ===");
+            double total = 0;
             for (int i = 0; i < count; i++)
             {
-                Console.WriteLine((i + 1) + ". " + cart[i].Name + " x" + qty[i]);
+                double itemTotal = cart[i].GetItemTotal(qty[i]);
+                Console.WriteLine($"{i + 1}. {cart[i].Name} - ₱{cart[i].Price} x {qty[i]} = ₱{itemTotal}");
+                total += itemTotal;
             }
+            Console.WriteLine($"\nTotal Amount: ₱{total}");
         }
 
-        // ================= REMOVE =================
+        // ================= REMOVE ITEM =================
         static void RemoveItem(Product[] cart, int[] qty, ref int count)
         {
-            Console.Write("Item #: ");
-            if (!int.TryParse(Console.ReadLine(), out int i)) return;
-            i--;
-
-            if (i < 0 || i >= count) return;
-
-            for (int j = i; j < count - 1; j++)
+            if (count == 0)
             {
-                cart[j] = cart[j + 1];
-                qty[j] = qty[j + 1];
+                Console.WriteLine("\nCart is empty.");
+                return;
+            }
+
+            ViewCart(cart, qty, count);
+            Console.Write("Enter item number to remove: ");
+            if (!int.TryParse(Console.ReadLine(), out int index) || index < 1 || index > count)
+            {
+                Console.WriteLine("Invalid item number.");
+                return;
+            }
+
+            // Shift items to fill the gap
+            for (int i = index - 1; i < count - 1; i++)
+            {
+                cart[i] = cart[i + 1];
+                qty[i] = qty[i + 1];
             }
             count--;
-
-            Console.WriteLine("Removed.");
+            Console.WriteLine("Item removed successfully!");
         }
 
-        // ================= UPDATE =================
+        // ================= UPDATE QUANTITY =================
         static void UpdateQuantity(Product[] cart, int[] qty, int count)
         {
-            Console.Write("Item #: ");
-            if (!int.TryParse(Console.ReadLine(), out int i)) return;
-            i--;
+            if (count == 0)
+            {
+                Console.WriteLine("\nCart is empty.");
+                return;
+            }
 
-            if (i < 0 || i >= count) return;
+            ViewCart(cart, qty, count);
+            Console.Write("Enter item number to update: ");
+            if (!int.TryParse(Console.ReadLine(), out int index) || index < 1 || index > count)
+            {
+                Console.WriteLine("Invalid item number.");
+                return;
+            }
 
-            Console.Write("New qty: ");
-            if (!int.TryParse(Console.ReadLine(), out int q)) return;
+            Console.Write("Enter new quantity: ");
+            if (!int.TryParse(Console.ReadLine(), out int newQty) || newQty <= 0)
+            {
+                Console.WriteLine("Invalid quantity.");
+                return;
+            }
 
-            qty[i] = q;
+            if (!cart[index - 1].HasEnoughStock(newQty))
+            {
+                Console.WriteLine("Not enough stock.");
+                return;
+            }
+
+            qty[index - 1] = newQty;
+            Console.WriteLine("Quantity updated successfully!");
         }
 
-        // ================= SEARCH =================
+        // ================= SEARCH PRODUCT =================
         static void SearchProduct(Product[] products)
         {
-            Console.Write("Search: ");
-            string s = Console.ReadLine().ToLower();
+            Console.Write("\nEnter product name or category to search: ");
+            string keyword = Console.ReadLine().ToLower();
 
+            Console.WriteLine("\nSEARCH RESULTS:");
+            bool found = false;
             foreach (var p in products)
             {
-                if (p.Name.ToLower().Contains(s))
+                if (p.Name.ToLower().Contains(keyword) || p.Category.ToLower().Contains(keyword))
+                {
                     p.DisplayProduct();
+                    found = true;
+                }
+            }
+
+            if (!found)
+            {
+                Console.WriteLine("No products found matching your search.");
             }
         }
 
@@ -220,74 +290,53 @@ namespace ShoppingCart
         {
             if (count == 0)
             {
-                Console.WriteLine("Cart empty.");
+                Console.WriteLine("\nCart is empty. Nothing to checkout.");
                 return;
             }
 
             double total = 0;
-
             Console.WriteLine("\n=== RECEIPT ===");
+            Console.WriteLine($"Receipt No: {receiptCounter}");
+            Console.WriteLine($"Date: {DateTime.Now}");
+            Console.WriteLine("------------------------------");
 
             for (int i = 0; i < count; i++)
             {
-                double sub = cart[i].GetItemTotal(qty[i]);
-                total += sub;
-                Console.WriteLine(cart[i].Name + " x" + qty[i] + " = ₱" + sub);
+                cart[i].DeductStock(qty[i]);
+                double itemTotal = cart[i].GetItemTotal(qty[i]);
+                Console.WriteLine($"{cart[i].Name} - ₱{cart[i].Price} x {qty[i]} = ₱{itemTotal}");
+                total += itemTotal;
             }
 
-            double discount = total >= 5000 ? total * 0.10 : 0;
-            double finalTotal = total - discount;
+            Console.WriteLine("------------------------------");
+            Console.WriteLine($"Total: ₱{total}");
+            Console.WriteLine("Thank you for your purchase!");
 
-            double payment;
-
-            while (true)
-            {
-                Console.Write("Payment: ");
-                if (double.TryParse(Console.ReadLine(), out payment) && payment >= finalTotal)
-                    break;
-
-                Console.WriteLine("Invalid / insufficient payment.");
-            }
-
-            double change = payment - finalTotal;
-
-            Console.WriteLine("\nReceipt No: " + receiptCounter);
-            Console.WriteLine("Date: " + DateTime.Now);
-            Console.WriteLine("Total: ₱" + finalTotal);
-            Console.WriteLine("Payment: ₱" + payment);
-            Console.WriteLine("Change: ₱" + change);
-
+            // Save order to history
             orderHistory.Add(new Order
             {
                 ReceiptNo = receiptCounter,
-                FinalTotal = finalTotal
+                FinalTotal = total,
+                OrderDate = DateTime.Now
             });
 
             receiptCounter++;
-
-            Console.WriteLine("\nLOW STOCK ALERT:");
-            foreach (var p in products)
-            {
-                if (p.RemainingStock <= 5)
-                    Console.WriteLine(p.Name + " low stock!");
-            }
-
-            count = 0;
+            count = 0; // Clear cart after checkout
         }
 
-        // ================= HISTORY =================
+        // ================= VIEW HISTORY =================
         static void ViewHistory()
         {
-            Console.WriteLine("\nORDER HISTORY:");
             if (orderHistory.Count == 0)
             {
-                Console.WriteLine("No orders yet.");
+                Console.WriteLine("\nNo order history yet.");
                 return;
             }
 
-            foreach (var o in orderHistory)
+            Console.WriteLine("\n=== ORDER HISTORY ===");
+            foreach (var order in orderHistory)
             {
-                Console.WriteLine("Receipt #" + o.ReceiptNo + " - ₱" + o.FinalTotal);
+                Console.WriteLine($"Receipt No: {order.ReceiptNo} | Date: {order.OrderDate} | Total: ₱{order.FinalTotal}");
             }
         }
     }

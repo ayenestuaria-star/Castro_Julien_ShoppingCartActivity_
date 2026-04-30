@@ -5,3 +5,10 @@ The program implements payment validation to ensure that the input is numeric an
 An order history feature is also included to store completed transactions during program runtime, allowing users to review past purchases with their receipt numbers and totals. Lastly, input validation was improved to ensure proper handling of menu selections and Y/N prompts, making the system more stable and user-friendly.
 
 
+AI was used as a guide in improving the Shopping Cart System. Specifically:
+
+Helped explain how to implement cart management features (view, update, remove items)
+Assisted in creating payment validation logic (ensuring numeric input and sufficient payment)
+Provided examples for generating receipts with date and time
+Guided implementation of order history using arrays/lists
+Helped improve input validation (Y/N prompts and menu validation)
